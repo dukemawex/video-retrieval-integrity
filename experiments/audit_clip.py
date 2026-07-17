@@ -1,0 +1,42 @@
+"""Run the three integrity probes on a real CLIP model.
+
+Run: PYTHONPATH=src python experiments/audit_clip.py
+"""
+from __future__ import annotations
+
+from vri.clip_backend import build_dataset, embed_images, embed_texts
+from vri.integrity import shortcut_audit, caption_prior_leakage, distractor_hardness_gap
+from vri.metrics import recall_at_k, median_rank
+import numpy as np
+
+
+def _sim(t, i):
+    tn = t / (np.linalg.norm(t, axis=-1, keepdims=True) + 1e-8)
+    inn = i / (np.linalg.norm(i, axis=-1, keepdims=True) + 1e-8)
+    return tn @ inn.T
+
+
+def main():
+    print("Building dataset + embedding with real CLIP (ViT-B/32)...")
+    images, captions, ablated, hard_idx = build_dataset(seed=0)
+    img_emb = embed_images(images)
+    txt_emb = embed_texts(captions)
+    abl_emb = embed_images(ablated)
+
+    r1 = recall_at_k(_sim(txt_emb, img_emb), 1)
+    r5 = recall_at_k(_sim(txt_emb, img_emb), 5)
+    print(f"\nHeadline retrieval: Recall@1={r1:.2f}  Recall@5={r5:.2f}  "
+          f"medR={median_rank(_sim(txt_emb, img_emb)):.0f}  (n={len(captions)})")
+
+    print("\n--- integrity probes ---")
+    for res in [
+        shortcut_audit(txt_emb, img_emb, abl_emb, k=1),
+        caption_prior_leakage(txt_emb, flag_threshold=0.2),
+        distractor_hardness_gap(txt_emb, img_emb, hard_idx, k=1),
+    ]:
+        flag = "FLAG" if res.flagged else "ok  "
+        print(f"[{flag}] {res.name}: {res.detail}")
+
+
+if __name__ == "__main__":
+    main()
