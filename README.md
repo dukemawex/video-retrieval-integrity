@@ -54,5 +54,8 @@ Proof-of-life on CLIP with a small synthetic-but-real image/caption set. The mec
 measured; scaling to true video (frame sequences, temporal captions) and to the target model family
 is the roadmap. See [docs/roadmap.md](docs/roadmap.md) and [experiments/RESULTS.md](experiments/RESULTS.md).
 
+## Research statement
+Why this connects to visual memory models and what I'd build on it: [docs/research-statement.md](docs/research-statement.md) · [docs/why-visual-memory.md](docs/why-visual-memory.md).
+
 ## License
 MIT
