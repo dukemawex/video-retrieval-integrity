@@ -4,10 +4,11 @@ Run: PYTHONPATH=src python experiments/audit_clip.py
 """
 from __future__ import annotations
 
-from vri.clip_backend import build_dataset, embed_images, embed_texts
-from vri.integrity import shortcut_audit, caption_prior_leakage, distractor_hardness_gap
-from vri.metrics import median_rank, positives_from_groups, recall_at_k
 import numpy as np
+
+from vri.clip_backend import build_dataset, embed_images, embed_texts
+from vri.integrity import caption_prior_leakage, distractor_hardness_gap, shortcut_audit
+from vri.metrics import median_rank, positives_from_groups, recall_at_k
 
 
 def _sim(t, i):

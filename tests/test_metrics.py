@@ -48,9 +48,15 @@ def test_ties_are_broken_by_stable_candidate_order():
     assert median_rank(sim, [[1]]) == 1.0
 
 
-@pytest.mark.parametrize("k", [0, 4, 1.5, True])
-def test_invalid_k_is_rejected(k):
+@pytest.mark.parametrize("k", [0, 4])
+def test_out_of_range_k_is_rejected(k):
     with pytest.raises(ValueError, match="k"):
+        recall_at_k(np.eye(3), k)
+
+
+@pytest.mark.parametrize("k", [1.5, True])
+def test_non_integer_k_is_rejected(k):
+    with pytest.raises(TypeError, match="k"):
         recall_at_k(np.eye(3), k)
 
 
@@ -58,6 +64,11 @@ def test_invalid_k_is_rejected(k):
 def test_invalid_positive_indices_are_rejected(bad):
     with pytest.raises(ValueError, match="positives"):
         recall_at_k(np.eye(3), 1, [[0], [1], bad])
+
+
+def test_string_positive_is_rejected_as_an_invalid_type():
+    with pytest.raises(TypeError, match="positives"):
+        recall_at_k(np.eye(2), 1, [[0], "1"])
 
 
 def test_non_finite_and_invalid_shapes_are_rejected():
