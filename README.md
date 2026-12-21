@@ -34,6 +34,21 @@ Three integrity probes over a real image/frame-text retrieval setup (CLIP ViT-B/
 Each probe returns a number and a flag, so a benchmark's headline Recall@K comes with an
 integrity verdict, not just a score.
 
+### Evaluation semantics
+
+- Recall@K uses the best-ranked positive for each query. Square matrices default to diagonal
+  positives; rectangular matrices require explicit positive indices.
+- Parallel captions or duplicate correct items can be represented with `positives_from_groups`.
+  The CLIP experiment treats each adjacent paraphrase pair as one group instead of incorrectly
+  counting the other paraphrase as a negative.
+- Caption leakage supports custom group labels and excludes singleton groups. Its default groups
+  are adjacent pairs, matching the synthetic dataset.
+- Ties are resolved deterministically by candidate index. Invalid shapes, non-finite values,
+  empty positive sets, out-of-range indices, and invalid `k` values raise errors instead of
+  silently producing a misleading score.
+- Image ablations use the dataset's seeded random generator. CLIP inference uses a local
+  `torch.inference_mode()` block and does not disable gradients globally.
+
 ## Why it matters for visual memory models
 
 An LVMM is only as trustworthy as the evals that certify it. If retrieval benchmarks can be passed
@@ -43,10 +58,17 @@ These probes are cheap to run alongside any retrieval eval and make the metric a
 ## Quickstart
 
 ```bash
-pip install -e ".[dev,runtime]"     # torch + transformers (CLIP), numpy, scikit-learn
+# Offline metric, probe, and seeded-dataset tests (no model download)
+pip install -e ".[dev]"
 PYTHONPATH=src pytest -q
-PYTHONPATH=src python experiments/audit_clip.py     # runs the probes on real CLIP
+
+# Optional real-CLIP experiment; downloads the model on first run
+pip install -e ".[runtime]"
+PYTHONPATH=src python experiments/audit_clip.py
 ```
+
+CI runs the offline tests and Ruff. It does not download CLIP or run the optional model experiment,
+so a green CI run is not a claim that the historical CLIP numbers were reproduced.
 
 ## Status
 

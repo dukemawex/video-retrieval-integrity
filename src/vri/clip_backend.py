@@ -17,14 +17,12 @@ import numpy as np
 
 @lru_cache(maxsize=1)
 def _load():
-    import torch
     from transformers import CLIPModel, CLIPProcessor
 
     name = "openai/clip-vit-base-patch32"
     model = CLIPModel.from_pretrained(name)
     proc = CLIPProcessor.from_pretrained(name)
     model.eval()
-    torch.set_grad_enabled(False)
     return model, proc
 
 
@@ -35,9 +33,10 @@ _COLORS = {
 _SHAPES = ["circle", "square", "triangle"]
 
 
-def _draw(color_name, shape, ablate=None, size=96):
+def _draw(color_name, shape, ablate=None, size=96, rng=None):
     from PIL import Image, ImageDraw
 
+    rng = np.random if rng is None else rng
     img = Image.new("RGB", (size, size), (245, 245, 245))
     d = ImageDraw.Draw(img)
     c = _COLORS[color_name]
@@ -50,7 +49,7 @@ def _draw(color_name, shape, ablate=None, size=96):
         d.polygon([(size // 2, m), (m, size - m), (size - m, size - m)], fill=c)
 
     if ablate == "noise":
-        arr = (np.random.rand(size, size, 3) * 255).astype("uint8")
+        arr = (rng.rand(size, size, 3) * 255).astype("uint8")
         img = Image.fromarray(arr)
     elif ablate == "blur":
         from PIL import ImageFilter
@@ -59,7 +58,7 @@ def _draw(color_name, shape, ablate=None, size=96):
         arr = np.array(img)
         h = size // 2
         blocks = [arr[:h, :h], arr[:h, h:], arr[h:, :h], arr[h:, h:]]
-        np.random.shuffle(blocks)
+        blocks = [blocks[i] for i in rng.permutation(len(blocks))]
         top = np.concatenate([blocks[0], blocks[1]], axis=1)
         bot = np.concatenate([blocks[2], blocks[3]], axis=1)
         img = Image.fromarray(np.concatenate([top, bot], axis=0))
@@ -83,11 +82,11 @@ def build_dataset(seed: int = 0):
     images, captions, ablated = [], [], []
     meta = []
     for (color, shape) in items:
-        img = _draw(color, shape)
+        img = _draw(color, shape, rng=rng)
         images.append(img); images.append(img)
         captions.append(f"a {color} {shape}")
         captions.append(f"an image of a {shape} that is {color}")
-        ab = _draw(color, shape, ablate="shuffle")
+        ab = _draw(color, shape, ablate="shuffle", rng=rng)
         ablated.append(ab); ablated.append(ab)
         meta.append((color, shape)); meta.append((color, shape))
 
@@ -101,18 +100,25 @@ def build_dataset(seed: int = 0):
 
 def embed_images(images) -> np.ndarray:
     import torch
+
     model, proc = _load()
     inp = proc(images=images, return_tensors="pt")
-    feats = model.get_image_features(**inp)
-    if hasattr(feats, "pooler_output"):
-        feats = feats.pooler_output
-    return feats.detach().cpu().numpy().astype("float32")
+    # Keep inference local: importing or calling this module must not disable
+    # gradients for unrelated training code in the same Python process.
+    with torch.inference_mode():
+        feats = model.get_image_features(**inp)
+        if hasattr(feats, "pooler_output"):
+            feats = feats.pooler_output
+        return feats.detach().cpu().numpy().astype("float32")
 
 
 def embed_texts(texts) -> np.ndarray:
+    import torch
+
     model, proc = _load()
     inp = proc(text=list(texts), return_tensors="pt", padding=True, truncation=True)
-    feats = model.get_text_features(**inp)
-    if hasattr(feats, "pooler_output"):
-        feats = feats.pooler_output
-    return feats.detach().cpu().numpy().astype("float32")
+    with torch.inference_mode():
+        feats = model.get_text_features(**inp)
+        if hasattr(feats, "pooler_output"):
+            feats = feats.pooler_output
+        return feats.detach().cpu().numpy().astype("float32")
