@@ -32,7 +32,7 @@ def _positive_sets(
             indices = {int(value)}
         else:
             if isinstance(value, (str, bytes)):
-                raise ValueError(f"positives[{row}] must be an index or iterable of indices")
+                raise TypeError(f"positives[{row}] must be an index or iterable of indices")
             try:
                 raw_indices = list(value)
             except TypeError as exc:
@@ -80,7 +80,7 @@ def _best_ranks(
 
 def _validate_k(k: int, n_candidates: int) -> None:
     if isinstance(k, bool) or not isinstance(k, (int, np.integer)):
-        raise ValueError("k must be an integer")
+        raise TypeError("k must be an integer")
     if k < 1 or k > n_candidates:
         raise ValueError(f"k must be between 1 and {n_candidates}")
 
