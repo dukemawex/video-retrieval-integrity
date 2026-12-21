@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from vri.clip_backend import build_dataset, embed_images, embed_texts
 from vri.integrity import shortcut_audit, caption_prior_leakage, distractor_hardness_gap
-from vri.metrics import recall_at_k, median_rank
+from vri.metrics import median_rank, positives_from_groups, recall_at_k
 import numpy as np
 
 
@@ -23,16 +23,21 @@ def main():
     txt_emb = embed_texts(captions)
     abl_emb = embed_images(ablated)
 
-    r1 = recall_at_k(_sim(txt_emb, img_emb), 1)
-    r5 = recall_at_k(_sim(txt_emb, img_emb), 5)
+    # Adjacent captions describe the same item, so both paraphrases are valid
+    # positives. Diagonal-only scoring would incorrectly penalize that design.
+    groups = [index // 2 for index in range(len(captions))]
+    positives = positives_from_groups(groups)
+    sim = _sim(txt_emb, img_emb)
+    r1 = recall_at_k(sim, 1, positives)
+    r5 = recall_at_k(sim, 5, positives)
     print(f"\nHeadline retrieval: Recall@1={r1:.2f}  Recall@5={r5:.2f}  "
-          f"medR={median_rank(_sim(txt_emb, img_emb)):.0f}  (n={len(captions)})")
+          f"medR={median_rank(sim, positives):.0f}  (n={len(captions)})")
 
     print("\n--- integrity probes ---")
     for res in [
-        shortcut_audit(txt_emb, img_emb, abl_emb, k=1),
-        caption_prior_leakage(txt_emb, flag_threshold=0.2),
-        distractor_hardness_gap(txt_emb, img_emb, hard_idx, k=1),
+        shortcut_audit(txt_emb, img_emb, abl_emb, k=1, groups=groups),
+        caption_prior_leakage(txt_emb, flag_threshold=0.2, groups=groups),
+        distractor_hardness_gap(txt_emb, img_emb, hard_idx, k=1, groups=groups),
     ]:
         flag = "FLAG" if res.flagged else "ok  "
         print(f"[{flag}] {res.name}: {res.detail}")

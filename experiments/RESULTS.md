@@ -1,5 +1,10 @@
 # Integrity audit on real CLIP (ViT-B/32)
 
+> Historical proof-of-life run, recorded with diagonal-only retrieval scoring and the original
+> probes. The current experiment is group-aware and the probe implementations have changed, so
+> these numbers are preserved as history rather than represented as a fresh reproduction. CI runs
+> deterministic offline tests only; it does not download CLIP or claim to reproduce this table.
+
 Command:
 ```
 PYTHONPATH=src python experiments/audit_clip.py

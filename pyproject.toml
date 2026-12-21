@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "video-retrieval-integrity"
-version = "0.0.1"
+version = "0.1.0"
 description = "Integrity probes for video-text retrieval benchmarks: detect shortcut, caption-prior leakage, and easy-negative inflation."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -12,7 +12,7 @@ license = { text = "MIT" }
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "ruff>=0.4"]
+dev = ["pytest>=7", "ruff>=0.4", "pillow"]
 runtime = ["torch", "transformers", "pillow", "scikit-learn"]
 
 [tool.setuptools.packages.find]
